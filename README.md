@@ -1,201 +1,144 @@
-# OpenDuo
+# OpenDuo1
 
-OpenDuo is a Linux system for the **Microsoft Surface Duo 2** (Snapdragon 888,
-SM8350, codename `zeta`): Debian 13 "trixie" (arm64) on a **mainline Linux
-kernel** (7.3.4 plus the patches in [`kernel/patches`](kernel/patches/SERIES.md)),
-with its own dual-screen Wayland compositor, a touch-first shell and a
-Settings app made for the two panels and the hinge.
+**OpenDuo for the Microsoft Surface Duo 1** (Snapdragon 855, SM8150, codename *epsilon*).
 
-It replaces Android on the phone: Android's user data partition becomes
-OpenDuo's root, and the stock system partitions stay, so Android can be put
-back ([docs/RESTORE.md](docs/RESTORE.md)). It boots through the
-[WOA Project](https://github.com/WOA-Project)'s UEFI for the Surface Duo 2 and
-systemd-boot. There is no Android kernel and no Android underneath.
+This repository is a **Duo 1 port** of [OpenDuo](https://github.com/Andy1210/OpenDuo) / [arqueiro/OpenDuo](https://github.com/arqueiro/OpenDuo) (upstream targets **Surface Duo 2** only).  
+It keeps the OpenDuo dual-panel Wayland compositor (**duo-wc**) and shell (**duo-shell**), adapted to Duo 1 hardware and an **ABL tethered Debian** bring-up — **without** flashing Duo 2 images onto a Duo 1.
 
-> **Status: development preview (0.1.0-dev).** A release image and one script
-> on a Linux computer install it ([docs/INSTALL.md](docs/INSTALL.md));
-> the image carries no vendor file, the phone's own firmware is read from its
-> stock partitions at the first start. Installing wipes the phone. Everything
-> in the table below was tested on one phone, the maintainer's.
+OpenDuo1 is not affiliated with Microsoft. “Surface” and “Surface Duo” are Microsoft trademarks, used only to name the device.
 
-OpenDuo is not affiliated with, endorsed by or sponsored by Microsoft.
-"Surface" and "Surface Duo" are trademarks of the Microsoft group of
-companies; they are used here only to say which device OpenDuo runs on.
+---
 
-## Screenshots
+## Status
 
-Both panels side by side, the dark strip between them is the hinge; in laptop
-mode the phone is turned, with the desk panel above the keyboard.
+**Userspace bring-up (usable preview)** on Duo 1:
 
-| | |
+| Area | Status |
 |---|---|
-| ![Home screen on both panels](docs/images/01-home-both-panels.png) | ![Quick menu next to the home screen](docs/images/02-quick-menu.png) |
-| Home screen on both panels | The quick menu (right) |
-| ![An Android app spanned over both panels](docs/images/06-android-app-spanned.png) | ![Laptop mode: the desk above, the keyboard and touchpad below](docs/images/11-laptop-mode.png) |
-| An Android app (Organic Maps in Waydroid) spanned over both panels; map data © OpenStreetMap contributors | Laptop mode: the upper panel a desk, the lower one a keyboard and touchpad |
+| Boot | ABL `fastboot boot` into Debian on `win` (PARTLABEL); cold boot returns to Android |
+| Both panels | 1350×1800, scale **2.55**, hinge gap **84** px |
+| Touch | iptsd `045E:0C01` / `0C02` → DSI-1 / DSI-2 |
+| OpenDuo session | duo-wc + duo-shell + squeekboard (`openduo-start`) |
+| Power key | Blank/unblank only (logind does not power off) |
+| Apps | Chromium (no-sandbox wrapper), Weather, Discover/Software, Konsole, Dolphin |
+| Gamepad | On-screen pad (hingeboard-derived); opens on the panel you tap; follows rotation |
+| Auto-rotate | Partial (gravity bridge) |
+| Camera | Opens; image pipeline incomplete |
+| Full Duo2-style image/installer | **Not** for this phone — do not run Duo 2 `install-openduo.sh` here |
 
-## What it is made of
+See **[docs/PORT-DUO1.md](docs/PORT-DUO1.md)** and **[devices/surface-duo/README.md](devices/surface-duo/README.md)**.
 
-- **Kernel:** Linux 7.3.4 (stable) and 136 patches: the board's device tree,
-  a driver for the two panels, WiFi, audio, voice calls, cameras, haptics,
-  power management and sleep, the inline crypto engine. 82 of them are
-  written to go upstream; the others are marked `BRING-UP:` or are other
-  people's posted work ([kernel/patches/SERIES.md](kernel/patches/SERIES.md)).
-- **Compositor:** [duo-wc](compositor/duo-wc/README.md), written for this
-  phone in Rust on [Smithay](https://github.com/Smithay/smithay): one canvas
-  over two panels, windows that snap to a panel or span the hinge, postures,
-  rotation, laptop and desktop layouts, screen capture, XWayland.
-- **Shell and Settings:** [duo-shell](shell/duo-shell/README.md) and
-  [Duo Settings](shell/duo-settings/README.md) (Python, GTK 4, gtk4-layer-shell).
-- **System services** for the hardware: touch and pen ([touch/](touch/README.md)),
-  sensors and postures ([sensors/](sensors/)), sleep and charging
-  ([power/](power/)), modem, calls and SMS ([telephony/](telephony/README.md)),
-  hotspot ([hotspot/](hotspot/README.md)), firewall ([firewall/](firewall/README.md)),
-  updates and snapshots ([maint/](maint/)), optional encryption
-  ([homecrypt/](homecrypt/README.md)), developer mode ([devmode/](devmode/README.md)).
-- **Android apps** through [Waydroid](https://waydro.id) ([android/](android/)).
-- **Firmware comes from your own phone**, never from this repository or an
-  image: the DSP, modem, WiFi, Bluetooth, GPU and video firmware, and
-  Microsoft's touch heat-map library (closed source, not redistributable),
-  which the touch daemon (adapted from [luma-duo2](https://github.com/none24smu/luma-duo2))
-  loads. [`duo2-stock-import`](stock/README.md) reads them from the phone's
-  own stock partitions at its first start; the host-side scripts in
-  [`scripts/`](scripts/) do the same from Microsoft's recovery image.
+---
 
-## Hardware status
+## Safety (read this)
 
-As of 2026-11-17, on the maintainer's phone. **Works**: tested on the phone.
-**Partial**: some of it is tested, the notes say what is not. **In
-progress**: being worked on, not usable yet. **Not tested**: the code exists
-but has not been tried with real hardware. **No**: not available.
+- **Never** flash Duo 2 ESP/rootfs images onto Duo 1  
+- **Never** `fastboot flashing lock` / enroll custom AVB keys / flash `boot_*` casually  
+- Prefer **tethered** `fastboot boot` until you knowingly choose another path  
+- Address disks by **PARTLABEL / by-name**, never by raw `sdX` letter alone  
+- Backup Android userdata / games before any partition work  
 
-| Part | Status | Notes |
-|---|---|---|
-| Both displays | Works | 1344x1892 AMOLED each, 90 Hz (60 Hz selectable), brightness, each panel on and off on its own; own panel driver |
-| Touch | Works | Multi-touch on both panels, one surface across the hinge; uses Microsoft's heat-map library from your phone's image. The digitizer is powered off in sleep and is back about 0.5 s after a wake |
-| Pen | Partial | Tested with a Surface Slim Pen 2: pressure, tilt, eraser, palm rejection, the top button over Bluetooth, pen firmware update from Settings. Open: the pen's Bluetooth link can drop when the pen comes near the screen, and hover has gaps. Charging the pen in the cover does not work yet |
-| Hinge and postures | Works | Hinge angle and posture from the sensor DSP (book, tent, folded back, closed); opening the phone wakes it |
-| Rotation | Works | Per panel, automatic from the accelerometers |
-| Other sensors | Works | Accelerometers, gyroscopes, magnetometers, ambient light (automatic brightness) and proximity (the screen goes off at the ear during a call) |
-| GPU | Works | Adreno 660 with Mesa freedreno (OpenGL 4.6, OpenGL ES 3.2) and turnip (Vulkan) |
-| Hardware video decoding | Partial | H.264 and HEVC in mpv, GStreamer and Pipeline (YouTube). VP9 in hardware crashes the video firmware, so it is decoded in software; the chip has no AV1; browsers decode in software |
-| WiFi | Works | 2.4 and 5 GHz, Wi-Fi 6, the factory MAC address, the regulatory country from the mobile network. Off while asleep; wake-on-WLAN is built but off and not tested |
-| Bluetooth | Partial | The controller works with its factory address; the pen pairs; headphones play music (A2DP), and the sound moves to them when they connect and back to the speakers when they go. Keyboards are not tested |
-| Mobile data | Works | LTE and 5G (NSA); 5G only while a screen is on and WiFi is not connected, to save power |
-| Calls | Works | Incoming and outgoing over 2G fallback (CSFB), so the network must still have 2G; earpiece, speakerphone, mute, DTMF, ringtones, do not disturb; a call wakes the phone |
-| VoLTE | In progress | The modem talks to our IMS data service, but IMS does not register yet |
-| SMS | Works | Send and receive; an SMS wakes the phone. MMS is not set up |
-| eSIM | Partial | Profile manager in Settings; reading the eSIM chip works, downloading and using an operator profile is not tested |
-| GNSS (GPS) | Partial | The modem's GNSS starts on demand and streams positions; cell and IP location work; a first outdoor fix has not been timed |
-| Speakers | Works | Stereo; no speaker protection yet, so the volume is capped |
-| Earpiece and microphones | Works | In calls and for recording |
-| Cameras | Partial | All four sensors stream (libcamera, software ISP) and photos work; no autofocus or image stabilisation, basic image tuning |
-| Flashlight | Works | The rear LED, from the quick menu |
-| Vibration | Works | Keys, notifications, calls |
-| Charging and battery | Works | USB-C charging, battery level and health, a clean shutdown at 3 % |
-| Charge limit | In progress | Microsoft's "Long Life" charge hold is exposed; where the firmware stops charging is not measured yet |
-| Sleep | Works | Sleeps by itself when both panels are dark; wakes on the power key, opening the phone, a call, an SMS, an alarm or the charger. Measured standby on battery with LTE: about 2.3 % per hour |
-| USB | Works (device mode) | Charging, and device mode to a computer: networking, USB tethering and the serial console, also after the cable is unplugged and plugged in again. No host mode (OTG) and no USB 3 |
-| External display | No | The compositor side (a desktop mode or mirroring, chosen on connect) is built; DisplayPort over USB-C is not enabled in the kernel yet |
-| Hotspot | Works | The WiFi hotspot works next to the phone's own WiFi connection (a phone connected and browsed); Settings lists the connected devices. USB tethering works too |
-| Fingerprint | No | The sensor belongs to the secure world; no realistic path for now |
-| NFC | No | Not started |
+---
 
-## What the software does
+## Quick start (current bring-up)
 
-- **One canvas over two panels.** A window sits on one panel, on half a
-  panel, or spans both: drag it by its title bar, or double-tap the title bar
-  to span it. The hinge gap can be compensated (lines stay straight across
-  it) or switched off.
-- **Overview:** swipe up and hold for live cards of the windows on each panel.
-- **Phone gestures:** swipe up for the dock, home screen and app grid, down
-  for the quick menu, in from the side for back.
-- **Postures:** a closed phone shows small glance strips (time,
-  notifications, who is calling); tent mode uses the panel you look at;
-  folded back uses one panel. The on-screen keyboard opens on the panel you
-  type on.
-- **Laptop mode** without an external display: one panel becomes a desk
-  with a taskbar, the other a keyboard (drawn from your keyboard layout) and
-  a touchpad.
-- **Shell:** status bars, home screen with widgets, app grid with search,
-  quick menu, notifications, lock screen with PIN and emergency calls,
-  incoming-call screen, SIM PIN dialog.
-- **Duo Settings:** WiFi, Bluetooth, SIM and voicemail, eSIM, hotspot,
-  display, appearance, battery usage, sound and ringtones, rotation and
-  postures, lock screen and encryption, pen, Android apps, language and
-  region, developer options, and an About page with the OpenDuo version.
-- **Apps in the image:** GNOME Calls, Chatty (SMS), Contacts, Clocks,
-  Weather, Calendar, Files, Text Editor, Firefox ESR, Chromium, Angelfish,
-  Celluloid, X11 apps through XWayland, Android apps through Waydroid (every
-  app in its own window), and Flatpak with Flathub (tested there: Pipeline
-  for YouTube with hardware decoding, and Snapshot for the cameras).
-  [Nibfair](apps/nibfair/README.md), a set of pen games, is installed
-  separately for now.
-- **Security:** a firewall closed by default; SSH only in developer mode,
-  with keys only; optional encryption of your home folder tied to the lock
-  screen PIN ([homecrypt/](homecrypt/README.md), switched on for the first
-  time on the maintainer's phone on 2026-11-16); bug reports with personal
-  identifiers masked.
-- **Updates:** Settings > Updates installs Debian's updates and OpenDuo's
-  own packages from a signed repository (the public one goes live with the
-  first release), with a snapshot and a way back before each update; a new
-  kernel boots as a trial and the phone falls back to the previous one by
-  itself if it does not come up.
+Assumes you already have a Duo 1 **Debian-on-`win`** image from the linuxduobench/sam1am-style stack and USB NCM networking.
 
-Known limits: apps that need Google's Play Integrity (banking and the like)
-do not run in Waydroid, and there is no hardware video decoding inside
-Android.
+```bat
+fastboot --set-active=a
+fastboot boot path\to\duo-debian.img
 
-## Documentation
+ssh -i path\to\key root@169.254.66.1
 
-- [docs/INSTALL.md](docs/INSTALL.md): the first install, from stock Android.
-- [docs/RESTORE.md](docs/RESTORE.md): back to stock Android.
-- [CONTRIBUTING.md](CONTRIBUTING.md): building, testing, code standards, pull requests.
-- [AGENTS.md](AGENTS.md): the rules for AI coding agents working in this repository.
-- [docs/DEVICES.md](docs/DEVICES.md): a proposal for keeping the
-  device-specific parts apart, so another device (the original Surface Duo)
-  can be added.
-- [docs/TODO.md](docs/TODO.md): planned software work.
-- [CHANGELOG.md](CHANGELOG.md) and [VERSION](VERSION).
-- [kernel/patches/SERIES.md](kernel/patches/SERIES.md): the kernel patch series, patch by patch.
-- [docs/SCREENCAST.md](docs/SCREENCAST.md): screen sharing, recording and screenshots.
-- [docs/STOCK-KERNEL-GAPS.md](docs/STOCK-KERNEL-GAPS.md): what Microsoft's own
-  kernel for the phone has that ours does not yet.
-- Every component has its own README (linked above).
+REM from a Windows host with this repo:
+devices\surface-duo\host-duo-wc.bat start-shell
+devices\surface-duo\host-duo-wc.bat restore
+```
 
-## Reporting bugs
+On device after deploy:
 
-Settings > Developer > **Collect a bug report** writes a report with
-identifiers masked into Downloads; attach it to the issue
-([devmode/README.md](devmode/README.md)). Look through it before you post
-it: the masking finds the usual identifiers, not everything a log line may
-contain.
+```bash
+/opt/duo/bin/openduo-start    # OpenDuo shell
+/opt/duo/bin/openduo-stop     # back toward Plasma/SDDM
+openduo-gamepad               # on-screen gamepad (toggle off by running again)
+```
 
-## Licenses
+Prefer SSH **`169.254.66.1`** on Windows UsbNcm (not only `10.66.0.1`).
 
-- OpenDuo's own code and documentation: **GNU General Public License v3.0 or
-  later** (GPL-3.0-or-later, [LICENSE](LICENSE)), unless a file or a directory
-  says otherwise.
-- [compositor/duo-wc](compositor/duo-wc/): **MIT** ([its LICENSE](compositor/duo-wc/LICENSE)).
-- [apps/nibfair](apps/nibfair/): **MIT** ([its LICENSE](apps/nibfair/LICENSE)).
-- [touch/](touch/) and `rootfs/overlay/usr/local/sbin/duo2-pend`:
-  **Apache-2.0** ([touch/LICENSE](touch/LICENSE)); the touch daemon comes from
-  luma-duo2 (none24smu, Apache-2.0).
-- A file with its own `SPDX-License-Identifier` line is under that license.
-- [kernel/](kernel/): **GPL-2.0**, like the Linux kernel the patches change
-  ([kernel/LICENSE](kernel/LICENSE)); patches by other authors keep their
-  authors' terms (named in each patch and in SERIES.md).
-- Patches to other projects (libcamera, PipeWire, hexagonrpc, libssc,
-  diag-router, 81voltd) and the Waydroid test fixture are under the license
-  of the project they come from.
-- No firmware, vendor library or other Microsoft or Qualcomm file is in this
-  repository; the scripts extract them from your own phone's images, for
-  your own use.
+---
 
-## Thanks
+## Repository map (Duo 1–relevant)
 
-The [WOA Project](https://github.com/WOA-Project) (the UEFI that makes all of
-this bootable), [luma-duo2](https://github.com/none24smu/luma-duo2) (the touch
-daemon and boot findings), the [sm8350-mainline](https://gitlab.com/sm8350-mainline/linux)
-and postmarketOS people, Microsoft for publishing the Surface Duo 2 kernel
-sources and device trees, and everyone upstream whose drivers this builds on.
+| Path | Role |
+|---|---|
+| `devices/surface-duo/` | Duo 1 conf, host scripts, deploy, gamepad, shell launch patches |
+| `docs/PORT-DUO1.md` | Port plan, safety, milestones |
+| `compositor/duo-wc/` | Wayland compositor (includes Duo1 edge-touch fix) |
+| `shell/duo-shell/` | Touch shell (phone may also carry `shell-patches/`) |
+| Rest of tree | Upstream OpenDuo Duo 2 stack — **reference only** on Duo 1 until ported |
+
+### Device folder highlights
+
+```
+devices/surface-duo/
+  duo-wc.conf              # scale 2.55, edge_swipe off, power_key_suspend off
+  host-duo-wc.bat          # start-shell | restore | status | deploy
+  scripts/openduo-start.sh
+  scripts/run-{weather,discover,software}
+  shell-patches/launchenv.py   # D-Bus/Wayland env + panel-bound gamepad
+  gamepad/                     # hingeboard pad-only overlay + install script
+  logind-power-key.conf
+```
+
+Build compositor (WSL aarch64 example):
+
+```bash
+./devices/surface-duo/build-duo-wc-wsl.sh
+./devices/surface-duo/deploy-duo-wc.sh
+```
+
+Hinge override: `DUO_HINGE_GAP_PX=84`.
+
+---
+
+## Gamepad
+
+Derived from [brysonwf/hingeboard](https://github.com/brysonwf/hingeboard) (**GPL-2.0**), **pad mode only** (no Phosh laptop session switch):
+
+- Opens on the **panel you launched from** (home / dock / drawer)  
+- **X** / **Gamepad Off** / toggle launcher to close  
+- Stick axes follow panel rotation (`HINGEBOARD_ROTATE_AUTO`)  
+- Needs `duoctl exec-trusted` for layer-shell under duo-wc  
+
+---
+
+## Relation to upstream OpenDuo (Duo 2)
+
+Upstream OpenDuo is a full dual-screen Debian system for **Duo 2** (SM8350): WOA UEFI, mainline 7.x, its own installer and apt stream.
+
+**OpenDuo1** reuses compositor/shell ideas and code on **Duo 1** with:
+
+- SM8150 kernel / iptsd touch (not duo2-touchd)  
+- ABL + existing `win` root as the bring-up host  
+- Duo1 panel geometry and hinge gap  
+- Explicit refusal of Duo 2 flash packages on this device  
+
+If you own a **Duo 2**, use upstream OpenDuo releases — not this port’s Duo 1 notes.
+
+---
+
+## License
+
+- OpenDuo / OpenDuo1 tree: **GPL-3.0** (see upstream license files)  
+- Hingeboard-derived gamepad under `devices/surface-duo/gamepad/`: **GPL-2.0-or-later** (compatible)
+
+---
+
+## Credits
+
+- [OpenDuo](https://github.com/Andy1210/OpenDuo) / community Duo 2 Linux work  
+- [linuxduobench](https://github.com/brysonwf/linuxduobench) / sam1am Duo 1 kernel & Debian bring-up  
+- [hingeboard](https://github.com/brysonwf/hingeboard) on-screen gamepad/keyboard  
+- linux-surface / iptsd ecosystem  
+
+Maintainer packaging for this Duo 1 track: **Arqueiro** (`arqueiro@gmx.net`).
