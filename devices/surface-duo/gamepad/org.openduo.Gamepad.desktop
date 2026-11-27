@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Gamepad
+Comment=On-screen gamepad on one panel (D-pad, A/B/X/Y, sticks) — OpenDuo
+Icon=input-gaming
+Exec=/opt/duo/bin/openduo-gamepad
+TryExec=/opt/duo/bin/openduo-gamepad
+Terminal=false
+StartupNotify=false
+DBusActivatable=false
+Categories=Game;Utility;
+Keywords=gamepad;controller;xbox;hingeboard;

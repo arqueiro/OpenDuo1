@@ -24,9 +24,19 @@ use serde::{Deserialize, Serialize};
 
 use crate::rotation::Rotation;
 
-/// The hinge, in physical pixels of the panels: what the stock Android layout
-/// counted (1344 + 66 + 1344).
+/// The hinge, in physical pixels of the panels: Duo 2 stock Android counted
+/// (1344 + 66 + 1344). Duo 1 uses a different physical strip (~84 px at the
+/// modes we have seen); override with `DUO_HINGE_GAP_PX` or conf later.
 pub const HINGE_GAP_PX: i32 = 66;
+
+/// Physical hinge gap used at runtime (env `DUO_HINGE_GAP_PX` wins when set).
+pub fn hinge_gap_px() -> i32 {
+    std::env::var("DUO_HINGE_GAP_PX")
+        .ok()
+        .and_then(|s| s.trim().parse::<i32>().ok())
+        .filter(|&n| (0..=512).contains(&n))
+        .unwrap_or(HINGE_GAP_PX)
+}
 
 /// Whether the hinge takes room in the global space.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -43,7 +53,7 @@ impl HingeGap {
     /// The gap in physical pixels.
     pub fn physical(self) -> i32 {
         match self {
-            HingeGap::On => HINGE_GAP_PX,
+            HingeGap::On => hinge_gap_px(),
             HingeGap::Off => 0,
         }
     }

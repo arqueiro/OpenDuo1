@@ -1,0 +1,3 @@
+#!/bin/bash
+export HINGEBOARD_MODE=keys
+exec /opt/duo/bin/openduo-gamepad "$@"

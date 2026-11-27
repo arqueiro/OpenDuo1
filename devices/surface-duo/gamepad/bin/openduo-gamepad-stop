@@ -1,0 +1,10 @@
+#!/bin/bash
+# Turn off hingeboard / gamepad overlay
+pkill -f '/usr/local/bin/hingeboard' 2>/dev/null || true
+pkill -f 'python3 /usr/local/bin/hingeboard' 2>/dev/null || true
+# give compositor a moment
+sleep 0.3
+if pgrep -f '/usr/local/bin/hingeboard' >/dev/null; then
+  pkill -9 -f '/usr/local/bin/hingeboard' 2>/dev/null || true
+fi
+echo "Gamepad off"

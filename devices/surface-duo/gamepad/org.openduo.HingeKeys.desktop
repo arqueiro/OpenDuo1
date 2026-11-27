@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Hinge Keys
+Comment=Full-screen keyboard overlay on one panel (hingeboard keys mode)
+Icon=input-keyboard
+Exec=/opt/duo/bin/openduo-hingekeys
+TryExec=/opt/duo/bin/openduo-hingekeys
+Terminal=false
+StartupNotify=false
+DBusActivatable=false
+Categories=Utility;Accessibility;
+Keywords=keyboard;hingeboard;

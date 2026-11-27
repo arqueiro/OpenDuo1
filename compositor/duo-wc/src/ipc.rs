@@ -1117,7 +1117,7 @@ fn dispatch(state: &mut DuoWc, request: Request) -> Result<serde_json::Value> {
             Ok(serde_json::json!({
                 "version": env!("CARGO_PKG_VERSION"),
                 "hinge_gap": state.hinge_gap,
-                "hinge_gap_px": crate::layout::HINGE_GAP_PX,
+                "hinge_gap_px": crate::layout::hinge_gap_px(),
                 "scale": state.scale,
                 "pose": state.pose.describe(),
                 "lit": lit,

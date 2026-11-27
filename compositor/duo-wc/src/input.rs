@@ -478,20 +478,37 @@ pub(crate) fn touch_down(
         if let Some(edge) = output_area(state, &output)
             .and_then(|area| crate::gesture::edge_at_zone(area, location.x, location.y, arms, zone))
         {
-            debug!(output, slot = slot_id, edge = edge.name(), "touch held at an edge");
-            state.touch_slots.insert(slot_id, TouchSlot::held(&output, location, time));
-            state.held_touches.insert(
-                slot_id,
-                HeldTouch {
-                    held: Held::new(edge, (location.x, location.y)),
-                    output,
-                    start: location,
-                    start_time: time,
-                    at: location,
-                },
+            // Layer under finger (OSK/dock/shell): deliver touch. Edge-hold
+            // was eating OSK keys and near-edge taps on Duo1.
+            let on_layer = state.surface_under(location).and_then(|(surface, _)| {
+                let mut root = surface;
+                while let Some(parent) = smithay::wayland::compositor::get_parent(&root) {
+                    root = parent;
+                }
+                state.layer_of_surface(&root)
+            });
+            if on_layer.is_none() {
+                debug!(output, slot = slot_id, edge = edge.name(), "touch held at an edge");
+                state.touch_slots.insert(slot_id, TouchSlot::held(&output, location, time));
+                state.held_touches.insert(
+                    slot_id,
+                    HeldTouch {
+                        held: Held::new(edge, (location.x, location.y)),
+                        output,
+                        start: location,
+                        start_time: time,
+                        at: location,
+                    },
+                );
+                arm_held_expiry(state, slot_id, time);
+                return;
+            }
+            debug!(
+                output,
+                slot = slot_id,
+                edge = edge.name(),
+                "edge touch delivered to layer (not held for swipe)"
             );
-            arm_held_expiry(state, slot_id, time);
-            return;
         }
     }
     begin_touch(state, slot_id, &output, location, time);

@@ -1,0 +1,48 @@
+#!/bin/bash
+# Gamepad overlay for OpenDuo (hingeboard pad mode, no laptop session).
+set -euo pipefail
+
+if pgrep -f '/usr/local/bin/hingeboard' >/dev/null 2>&1; then
+  exec /opt/duo/bin/openduo-gamepad-stop
+fi
+
+if [ -f /run/duo-wc/session.env ]; then
+  # shellcheck disable=SC1091
+  . /run/duo-wc/session.env
+fi
+unset WAYLAND_SOCKET || true
+
+export HOME="${HOME:-/root}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$(id -u)/bus}"
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-/run/duo-wc/wayland-1}"
+export GDK_BACKEND=wayland
+export DUO_WC_ADMIN_SOCKET="${DUO_WC_ADMIN_SOCKET:-/run/duo-wc/admin.sock}"
+export PATH="/opt/duo/bin:/usr/local/bin:$PATH"
+
+export HINGEBOARD_OUTPUT="${HINGEBOARD_OUTPUT:-DSI-2}"
+export HINGEBOARD_OTHER="${HINGEBOARD_OTHER:-DSI-1}"
+export HINGEBOARD_MODE="${HINGEBOARD_MODE:-pad}"
+export HINGEBOARD_ROTATE_AUTO="${HINGEBOARD_ROTATE_AUTO:-1}"
+export HINGEBOARD_ROTATE="${HINGEBOARD_ROTATE:-0}"
+unset HINGEBOARD_SESSION || true
+export HINGEBOARD_NO_RAW=1
+
+if [ -n "${DUO_WC_TRUST_FD:-}" ]; then
+  exec /usr/local/bin/hingeboard "$@"
+fi
+
+exec duoctl exec-trusted --wayland -- \
+  env HOME="$HOME" \
+      XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
+      DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+      GDK_BACKEND=wayland \
+      DUO_WC_ADMIN_SOCKET="$DUO_WC_ADMIN_SOCKET" \
+      HINGEBOARD_OUTPUT="$HINGEBOARD_OUTPUT" \
+      HINGEBOARD_OTHER="$HINGEBOARD_OTHER" \
+      HINGEBOARD_MODE="$HINGEBOARD_MODE" \
+      HINGEBOARD_ROTATE_AUTO="$HINGEBOARD_ROTATE_AUTO" \
+      HINGEBOARD_ROTATE="$HINGEBOARD_ROTATE" \
+      HINGEBOARD_NO_RAW=1 \
+      PATH="$PATH" \
+  /usr/local/bin/hingeboard "$@"

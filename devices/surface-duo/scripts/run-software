@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+[ -f /run/duo-wc/session.env ] && . /run/duo-wc/session.env
+unset WAYLAND_SOCKET || true
+export HOME="${HOME:-/root}"
+export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$(id -u)/bus}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-/run/duo-wc/wayland-1}"
+export GDK_BACKEND=wayland
+export ADW_DISABLE_PORTAL=1
+export GSK_RENDERER="${GSK_RENDERER:-cairo}"
+exec /usr/bin/gnome-software "$@"

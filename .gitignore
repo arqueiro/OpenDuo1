@@ -17,3 +17,10 @@ __pycache__/
 
 # Extra private patterns for scripts/export-public.sh (names, a network operator)
 local.export-deny
+
+# Duo1 / device bring-up artifacts (never commit)
+devices/**/out/
+devices/**/*.log
+devices/**/shots/
+devices/**/build-*.log
+*.exe

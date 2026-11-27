@@ -1,0 +1,4 @@
+#!/bin/sh
+# OpenDuo stub: do not switch Phosh/Plasma outputs. Hingeboard still calls this on start/exit.
+echo "hingeboard-display-mode(openduo-stub): $*" >&2
+exit 0

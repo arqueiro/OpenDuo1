@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Gamepad Off
+Comment=Close the on-screen gamepad overlay
+Icon=window-close
+Exec=/opt/duo/bin/openduo-gamepad-stop
+TryExec=/opt/duo/bin/openduo-gamepad-stop
+Terminal=false
+StartupNotify=false
+DBusActivatable=false
+Categories=Game;Utility;
+Keywords=gamepad;close;stop;off;
